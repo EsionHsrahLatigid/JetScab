@@ -76,17 +76,30 @@ float FoundationDSP::processSample(float input, int channel) noexcept
         return sanitize(input);
 
     const auto index = channel <= 0 ? 0 : 1;
+    smoothTargets();
     const auto output = processForChannel(input, index);
-
-    if (index == channels_ - 1 || channels_ == 1)
-    {
-        const float rateHz = 0.035f + current_.rate * current_.rate * 11.965f;
-        phase_ += rateHz / static_cast<float>(sampleRate_);
-        if (phase_ >= 1.0f)
-            phase_ -= 1.0f;
-    }
-
+    advanceFrame();
     return output;
+}
+
+void FoundationDSP::processFrame(float* samples, int numChannels) noexcept
+{
+    if (samples == nullptr || channels_ == 0 || delayLineSize_ <= 1)
+        return;
+
+    const int count = numChannels < channels_ ? numChannels : channels_;
+    smoothTargets();
+    for (int channel = 0; channel < count; ++channel)
+        samples[channel] = processForChannel(samples[channel], channel);
+    advanceFrame();
+}
+
+void FoundationDSP::advanceFrame() noexcept
+{
+    const float rateHz = 0.035f + current_.rate * current_.rate * 11.965f;
+    phase_ += rateHz / static_cast<float>(sampleRate_);
+    if (phase_ >= 1.0f)
+        phase_ -= 1.0f;
 }
 
 void FoundationDSP::smoothTargets() noexcept
@@ -107,7 +120,6 @@ void FoundationDSP::smoothTargets() noexcept
 float FoundationDSP::processForChannel(float input, int channel) noexcept
 {
     input = clamp(sanitize(input), -maxInput, maxInput);
-    smoothTargets();
 
     const float baseSamples = (0.25f + current_.baseDelay * 4.75f) * static_cast<float>(sampleRate_) * 0.001f;
     const float depthSamples = current_.depth * 7.75f * static_cast<float>(sampleRate_) * 0.001f;

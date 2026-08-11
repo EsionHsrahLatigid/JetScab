@@ -12,7 +12,6 @@ JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& 
           { jetscab::parameters::rate, "RATE", "Rate controls the deterministic flange sweep speed." },
           { jetscab::parameters::manual, "MANUAL", "Manual offsets the sweep for fixed metal-comb positions." },
           { jetscab::parameters::regen, "REGEN", "Regen feeds the wet head back below unity for bounded metallic screaming." },
-          { jetscab::parameters::polarity, "POL", "Feedback polarity flips additive and cancelling comb emphasis." },
           { jetscab::parameters::headOffset, "HEAD", "Head offset separates the two fractional read heads and their handoff." },
           { jetscab::parameters::scabJitter, "SCAB", "Scab jitter adds deterministic stepped abrasion to the sweep." },
           { jetscab::parameters::stereoSpread, "SPREAD", "Stereo spread offsets left and right head phases." },
@@ -32,6 +31,7 @@ JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& 
 
     for (auto& control : controls)
         configureControl(control);
+    configurePolarityControl();
 }
 
 void JetScabAudioProcessorEditor::configureControl(Control& control)
@@ -57,6 +57,30 @@ void JetScabAudioProcessorEditor::configureControl(Control& control)
     addAndMakeVisible(control.name);
     addAndMakeVisible(control.slider);
     control.attachment = std::make_unique<SliderAttachment>(ownerProcessor.parameters, control.parameterID, control.slider);
+}
+
+void JetScabAudioProcessorEditor::configurePolarityControl()
+{
+    constexpr auto* tooltip = "Feedback polarity flips additive and cancelling comb emphasis.";
+    polarityName.setText("POL", juce::dontSendNotification);
+    polarityName.setJustificationType(juce::Justification::centredLeft);
+    polarityName.setColour(juce::Label::textColourId, juce::Colour(0xffe8e8e8));
+    polarityName.setTooltip(tooltip);
+
+    polarityButton.setButtonText("POS");
+    polarityButton.setName("POL");
+    polarityButton.setComponentID(juce::String("jetscab-") + jetscab::parameters::polarity);
+    polarityButton.setTooltip(tooltip);
+    polarityButton.setDescription(tooltip);
+    polarityButton.setClickingTogglesState(true);
+    polarityButton.setWantsKeyboardFocus(true);
+    polarityButton.setColour(juce::ToggleButton::textColourId, juce::Colour(0xfff2f2f2));
+    polarityButton.setColour(juce::ToggleButton::tickColourId, juce::Colour(0xfff2f2f2));
+    polarityButton.setColour(juce::ToggleButton::tickDisabledColourId, juce::Colour(0xff666666));
+
+    addAndMakeVisible(polarityName);
+    addAndMakeVisible(polarityButton);
+    polarityAttachment = std::make_unique<ButtonAttachment>(ownerProcessor.parameters, jetscab::parameters::polarity, polarityButton);
 }
 
 void JetScabAudioProcessorEditor::paint(juce::Graphics& g)
@@ -105,7 +129,7 @@ void JetScabAudioProcessorEditor::resized()
     auto area = getLocalBounds().reduced(32);
     area.removeFromTop(184);
 
-    const int rows = static_cast<int>(controls.size());
+    const int rows = static_cast<int>(controls.size()) + 1;
     const int rowHeight = juce::jmax(28, area.getHeight() / rows);
     for (auto& control : controls)
     {
@@ -113,4 +137,8 @@ void JetScabAudioProcessorEditor::resized()
         control.name.setBounds(row.removeFromLeft(76));
         control.slider.setBounds(row);
     }
+
+    auto polarityRow = area.removeFromTop(rowHeight).reduced(0, 3);
+    polarityName.setBounds(polarityRow.removeFromLeft(76));
+    polarityButton.setBounds(polarityRow.removeFromLeft(104));
 }

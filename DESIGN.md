@@ -21,4 +21,6 @@ The DSP is a through-zero-style flanger:
 
 The audio callback and direct DSP callees avoid allocation, locks, logging,
 filesystem/network access, exceptions, and unbounded history scans. Delay-line
-storage is preallocated during `prepare`.
+storage is preallocated during `prepare`. `processBlock` calls the DSP in
+sample-frame order through `processFrame`, so stereo channels share the current
+LFO phase and advance modulation exactly once per frame.

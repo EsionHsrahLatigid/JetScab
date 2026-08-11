@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "ParameterIDs.h"
 #include "PluginProcessor.h"
+#include "dsp/FoundationDSP.h"
 
 #include <juce_events/juce_events.h>
 #include <cmath>
@@ -12,6 +13,12 @@ void requireParameter(JetScabAudioProcessor& processor, const char* id, const ch
     auto* parameter = processor.parameters.getParameter(id);
     test_support::check(parameter != nullptr, std::string(name) + " parameter exists");
     test_support::check(parameter->getName(64).isNotEmpty(), std::string(name) + " parameter has host name");
+}
+
+void setUnitParameter(JetScabAudioProcessor& processor, const char* id, float value)
+{
+    auto* parameter = processor.parameters.getParameter(id);
+    parameter->setValueNotifyingHost(parameter->convertTo0to1(value));
 }
 } // namespace
 
@@ -91,5 +98,68 @@ int main()
                 test_support::check(std::isfinite(buffer.getSample(ch, i)), "processed samples finite");
                 test_support::check(std::abs(buffer.getSample(ch, i)) <= 1.21f, "processed samples bounded");
             }
+
+        JetScabAudioProcessor frameProcessor;
+        setUnitParameter(frameProcessor, jetscab::parameters::baseDelay, 0.35f);
+        setUnitParameter(frameProcessor, jetscab::parameters::depth, 0.95f);
+        setUnitParameter(frameProcessor, jetscab::parameters::rate, 1.0f);
+        setUnitParameter(frameProcessor, jetscab::parameters::manual, 0.53f);
+        setUnitParameter(frameProcessor, jetscab::parameters::regen, 0.25f);
+        setUnitParameter(frameProcessor, jetscab::parameters::polarity, 1.0f);
+        setUnitParameter(frameProcessor, jetscab::parameters::headOffset, 0.82f);
+        setUnitParameter(frameProcessor, jetscab::parameters::scabJitter, 0.30f);
+        setUnitParameter(frameProcessor, jetscab::parameters::stereoSpread, 0.0f);
+        setUnitParameter(frameProcessor, jetscab::parameters::mix, 1.0f);
+        setUnitParameter(frameProcessor, jetscab::parameters::output, 0.82f);
+        frameProcessor.prepareToPlay(48000.0, 256);
+
+        jetscab::dsp::FoundationDSP reference;
+        reference.prepare(48000.0, 256, 2);
+        jetscab::dsp::FoundationDSP::Targets frameTargets;
+        frameTargets.baseDelay = 0.35f;
+        frameTargets.depth = 0.95f;
+        frameTargets.rate = 1.0f;
+        frameTargets.manual = 0.53f;
+        frameTargets.regen = 0.25f;
+        frameTargets.polarity = 1.0f;
+        frameTargets.headOffset = 0.82f;
+        frameTargets.scabJitter = 0.30f;
+        frameTargets.stereoSpread = 0.0f;
+        frameTargets.mix = 1.0f;
+        frameTargets.output = 0.82f;
+        reference.setTargets(frameTargets);
+
+        juce::AudioBuffer<float> pluginBuffer(2, 2048);
+        juce::AudioBuffer<float> expectedBuffer(2, 2048);
+        for (int i = 0; i < pluginBuffer.getNumSamples(); ++i)
+        {
+            const float left = std::sin(static_cast<float>(i) * 0.031f) * 0.33f;
+            const float right = std::cos(static_cast<float>(i) * 0.047f) * 0.28f;
+            pluginBuffer.setSample(0, i, left);
+            pluginBuffer.setSample(1, i, right);
+            expectedBuffer.setSample(0, i, left);
+            expectedBuffer.setSample(1, i, right);
+        }
+
+        frameProcessor.processBlock(pluginBuffer, midi);
+        for (int i = 0; i < expectedBuffer.getNumSamples(); ++i)
+        {
+            float frame[2] { expectedBuffer.getSample(0, i), expectedBuffer.getSample(1, i) };
+            reference.processFrame(frame, 2);
+            expectedBuffer.setSample(0, i, frame[0]);
+            expectedBuffer.setSample(1, i, frame[1]);
+        }
+
+        double squaredError = 0.0;
+        for (int ch = 0; ch < pluginBuffer.getNumChannels(); ++ch)
+            for (int i = 0; i < pluginBuffer.getNumSamples(); ++i)
+            {
+                const auto actual = pluginBuffer.getSample(ch, i);
+                const auto expected = expectedBuffer.getSample(ch, i);
+                squaredError += static_cast<double>(actual - expected) * static_cast<double>(actual - expected);
+            }
+        test_support::check(squaredError < 1.0e-10, "processBlock renders in DSP frame order");
+        test_support::check(std::abs(frameProcessor.dsp.lastDelaySamples(0) - static_cast<float>(frameProcessor.dsp.dryReferenceSamples())) > 12.0f,
+                            "left modulation progresses during processBlock");
     });
 }

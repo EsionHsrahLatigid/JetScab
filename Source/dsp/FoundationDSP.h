@@ -28,6 +28,7 @@ public:
     void reset() noexcept;
     void setTargets(const Targets& targets) noexcept;
     float processSample(float input, int channel) noexcept;
+    void processFrame(float* samples, int numChannels) noexcept;
 
     int preparedChannels() const noexcept { return channels_; }
     int dryReferenceSamples() const noexcept { return dryReferenceSamples_; }
@@ -57,6 +58,7 @@ private:
     static float tri(float phase) noexcept;
 
     void smoothTargets() noexcept;
+    void advanceFrame() noexcept;
     float readDelay(int channel, float delaySamples) const noexcept;
     void writeDelay(int channel, float value) noexcept;
     float processForChannel(float input, int channel) noexcept;

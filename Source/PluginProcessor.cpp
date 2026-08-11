@@ -68,11 +68,16 @@ void JetScabAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     for (int channel = totalIn; channel < totalOut; ++channel)
         buffer.clear(channel, 0, buffer.getNumSamples());
 
-    for (int channel = 0; channel < totalOut; ++channel)
+    for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
-        auto* samples = buffer.getWritePointer(channel);
-        for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
-            samples[sample] = dsp.processSample(samples[sample], channel);
+        float frame[2] { 0.0f, 0.0f };
+        for (int channel = 0; channel < totalOut && channel < 2; ++channel)
+            frame[channel] = buffer.getSample(channel, sample);
+
+        dsp.processFrame(frame, totalOut);
+
+        for (int channel = 0; channel < totalOut && channel < 2; ++channel)
+            buffer.setSample(channel, sample, frame[channel]);
     }
 }
 

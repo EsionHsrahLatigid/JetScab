@@ -24,6 +24,7 @@ public:
 
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
     struct Control
     {
@@ -41,9 +42,13 @@ private:
     };
 
     void configureControl(Control& control);
+    void configurePolarityControl();
 
     JetScabAudioProcessor& ownerProcessor;
-    std::array<Control, 11> controls;
+    std::array<Control, 10> controls;
+    juce::Label polarityName;
+    juce::ToggleButton polarityButton;
+    std::unique_ptr<ButtonAttachment> polarityAttachment;
     juce::TooltipWindow tooltipWindow { this, 700 };
     juce::String tooltipText;
 

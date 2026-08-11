@@ -43,6 +43,13 @@ int main()
             test_support::check(tooltipClient != nullptr && tooltipClient->getTooltip().isNotEmpty(), "control tooltip for " + name);
             test_support::check(child->getWantsKeyboardFocus(), "control keyboard focus for " + name);
         }
+        auto* polarity = dynamic_cast<juce::ToggleButton*>(editor->findChildWithID(juce::String("jetscab-") + jetscab::parameters::polarity));
+        test_support::check(polarity != nullptr, "polarity uses a toggle button");
+        test_support::check(dynamic_cast<juce::Slider*>(polarity) == nullptr, "polarity is not slider-controlled");
+        polarity->setToggleState(false, juce::sendNotificationSync);
+        test_support::check(processor.parameters.getRawParameterValue(jetscab::parameters::polarity)->load() < 0.5f, "polarity toggle writes false");
+        polarity->setToggleState(true, juce::sendNotificationSync);
+        test_support::check(processor.parameters.getRawParameterValue(jetscab::parameters::polarity)->load() > 0.5f, "polarity toggle writes true");
 
         juce::Image image(juce::Image::RGB, 320, 200, true);
         juce::Graphics g(image);
