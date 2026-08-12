@@ -46,6 +46,8 @@ if(JETSCAB_BUILD_PLUGIN)
         FetchContent_MakeAvailable(JUCE)
     endif()
 
+    add_subdirectory(modules/juce-ehl-design-module)
+
     set(JETSCAB_FORMATS VST3 Standalone)
     if(APPLE)
         list(APPEND JETSCAB_FORMATS AU)
@@ -84,6 +86,7 @@ if(JETSCAB_BUILD_PLUGIN)
     target_link_libraries(JetScab
         PRIVATE
             jetscab_dsp
+            EHL::JuceDesign
             juce::juce_audio_utils
             juce::juce_dsp
         PUBLIC
@@ -154,7 +157,7 @@ if(JETSCAB_BUILD_PLUGIN)
 
         add_executable(jetscab_editor_tests Tests/EditorTests.cpp)
         target_include_directories(jetscab_editor_tests PRIVATE Source)
-        target_link_libraries(jetscab_editor_tests PRIVATE JetScab juce::juce_audio_utils)
+        target_link_libraries(jetscab_editor_tests PRIVATE JetScab EHL::JuceDesign juce::juce_audio_utils)
         add_test(NAME jetscab_editor_tests COMMAND jetscab_editor_tests)
 
         add_test(

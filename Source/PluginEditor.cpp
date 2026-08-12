@@ -2,6 +2,11 @@
 #include "PluginProcessor.h"
 #include "ParameterIDs.h"
 
+namespace
+{
+namespace design = ehl::juce_design;
+} // namespace
+
 JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& p)
     : AudioProcessorEditor(&p), ownerProcessor(p),
       controls { {
@@ -18,7 +23,8 @@ JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& 
       } },
       tooltipText("JetScab: through-zero-style dual-head fractional-delay flanger. All controls are host parameters.")
 {
-    setResizeLimits(minimumWidth, minimumHeight, defaultWidth * 2, defaultHeight * 2);
+    setLookAndFeel(&lookAndFeel);
+    setResizeLimits(minimumWidth, minimumHeight, design::Metrics::maximumWidth, design::Metrics::maximumHeight);
     setResizable(true, true);
     setName("JetScab editor");
     setComponentID("jetscab-editor");
@@ -33,26 +39,24 @@ JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& 
     setSize(defaultWidth, defaultHeight);
 }
 
+JetScabAudioProcessorEditor::~JetScabAudioProcessorEditor()
+{
+    setLookAndFeel(nullptr);
+}
+
 void JetScabAudioProcessorEditor::configureControl(Control& control)
 {
-    control.slider.setSliderStyle(juce::Slider::LinearHorizontal);
-    control.slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 22);
-    control.slider.setColour(juce::Slider::trackColourId, juce::Colour(0xfff2f2f0));
-    control.slider.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff2a2a2a));
-    control.slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xfff2f2f0));
-    control.slider.setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xfff2f2f0));
-    control.slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff050505));
-    control.slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff8a8a86));
+    design::styleSlider(control.slider);
     control.slider.setName(control.label);
     control.slider.setComponentID(juce::String("jetscab-") + control.parameterID);
     control.slider.setTooltip(control.tooltip);
     control.slider.setDescription(control.tooltip);
-    control.slider.setWantsKeyboardFocus(true);
 
+    design::styleLabel(control.name);
     control.name.setText(control.label, juce::dontSendNotification);
-    control.name.setJustificationType(juce::Justification::centredLeft);
-    control.name.setColour(juce::Label::textColourId, juce::Colour(0xfff2f2f0));
+    control.name.setName(control.label);
     control.name.setTooltip(control.tooltip);
+    control.name.setInterceptsMouseClicks(false, false);
 
     addAndMakeVisible(control.name);
     addAndMakeVisible(control.slider);
@@ -62,21 +66,18 @@ void JetScabAudioProcessorEditor::configureControl(Control& control)
 void JetScabAudioProcessorEditor::configurePolarityControl()
 {
     constexpr auto* tooltip = "Feedback polarity flips additive and cancelling comb emphasis.";
+    design::styleLabel(polarityName);
     polarityName.setText("POL", juce::dontSendNotification);
-    polarityName.setJustificationType(juce::Justification::centredLeft);
-    polarityName.setColour(juce::Label::textColourId, juce::Colour(0xfff2f2f0));
+    polarityName.setName("POL");
     polarityName.setTooltip(tooltip);
+    polarityName.setInterceptsMouseClicks(false, false);
 
+    design::styleToggle(polarityButton);
     polarityButton.setButtonText("POS");
     polarityButton.setName("POL");
     polarityButton.setComponentID(juce::String("jetscab-") + jetscab::parameters::polarity);
     polarityButton.setTooltip(tooltip);
     polarityButton.setDescription(tooltip);
-    polarityButton.setClickingTogglesState(true);
-    polarityButton.setWantsKeyboardFocus(true);
-    polarityButton.setColour(juce::ToggleButton::textColourId, juce::Colour(0xfff2f2f0));
-    polarityButton.setColour(juce::ToggleButton::tickColourId, juce::Colour(0xfff2f2f0));
-    polarityButton.setColour(juce::ToggleButton::tickDisabledColourId, juce::Colour(0xff8a8a86));
 
     addAndMakeVisible(polarityName);
     addAndMakeVisible(polarityButton);
@@ -85,50 +86,16 @@ void JetScabAudioProcessorEditor::configurePolarityControl()
 
 void JetScabAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    const auto area = getLocalBounds();
-    g.fillAll(juce::Colour(0xff050505));
-
-    g.setColour(juce::Colour(0xfff2f2f0));
-    g.setFont(juce::FontOptions(24.0f));
-    g.drawText("JetScab", 32, 16, area.getWidth() - 64, 32, juce::Justification::centredLeft);
-
-    g.setColour(juce::Colour(0xff8a8a86));
-    g.setFont(juce::FontOptions(12.0f));
-    g.drawText("FLANGER", 32, 48, area.getWidth() - 64, 16, juce::Justification::centredLeft);
-
-    g.setColour(juce::Colour(0xff2a2a2a));
-    g.drawHorizontalLine(72, 32.0f, static_cast<float>(area.getWidth() - 32));
+    design::paintEditorChrome(g, getLocalBounds(), "JetScab", "FLANGER");
 }
 
 void JetScabAudioProcessorEditor::resized()
 {
-    auto area = getLocalBounds().reduced(32);
-    area.removeFromTop(48);
-
-    constexpr int columns = 2;
-    constexpr int rows = 6;
-    const int columnGap = 24;
-    const int rowGap = 8;
-    const int columnWidth = (area.getWidth() - columnGap) / columns;
-    const int rowHeight = juce::jmax(28, juce::jmin(40, (area.getHeight() - rowGap * (rows - 1)) / rows));
-
     for (std::size_t i = 0; i < controls.size(); ++i)
     {
-        const int column = static_cast<int>(i / rows);
-        const int rowIndex = static_cast<int>(i % rows);
-        auto row = juce::Rectangle<int>(area.getX() + column * (columnWidth + columnGap),
-                                        area.getY() + rowIndex * (rowHeight + rowGap),
-                                        columnWidth,
-                                        rowHeight);
         auto& control = controls[i];
-        control.name.setBounds(row.removeFromLeft(76));
-        control.slider.setBounds(row);
+        design::layoutLabelledControl(control.name, control.slider, design::controlCell(getLocalBounds(), i));
     }
 
-    auto polarityRow = juce::Rectangle<int>(area.getX() + columnWidth + columnGap,
-                                           area.getY() + 4 * (rowHeight + rowGap),
-                                           columnWidth,
-                                           rowHeight);
-    polarityName.setBounds(polarityRow.removeFromLeft(76));
-    polarityButton.setBounds(polarityRow.removeFromLeft(104));
+    design::layoutLabelledControl(polarityName, polarityButton, design::controlCell(getLocalBounds(), 10));
 }

@@ -1,13 +1,13 @@
 # Design
 
-JetScab keeps the strict DHN9 simple monochrome 8-bit contract: flat four-level
-palette only (`#050505`, `#2A2A2A`, `#8A8A86`, `#F2F2F0`), 4 px base grid / 8 px
-major spacing, product name at `y=16`, compact function label at `y=48`, one
-1 px divider at `y=72`, and controls starting at absolute `y=80`. There is no
-full-canvas grid, tagline, package ID, decorative motif,
-fake visualizer, meter, panel, outer frame, or parameter-driven atmospheric
-paint. The editor default size remains 960 x 544 and the minimum remains 720 x
-432. `GenericAudioProcessorEditor` is not used.
+JetScab keeps the strict DHN9 simple monochrome 8-bit contract through
+`juce-ehl-design-module`: flat four-level palette only (`#050505`, `#2A2A2A`,
+`#8A8A86`, `#F2F2F0`), 4 px base grid / 8 px major spacing, shared product
+header, one shared divider, and controls starting below the 64 px header. There
+is no full-canvas grid, tagline, package ID, decorative motif, fake visualizer,
+meter, panel, outer frame, or parameter-driven atmospheric paint. The editor
+default size is 640 x 360 and the minimum is 512 x 320.
+`GenericAudioProcessorEditor` is not used.
 
 The interface exposes every host parameter as a bound control with a stable
 component ID, accessible name, keyboard focus, and tooltip. DSP, parameter IDs,
