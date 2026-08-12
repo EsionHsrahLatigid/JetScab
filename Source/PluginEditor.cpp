@@ -32,15 +32,24 @@ JetScabAudioProcessorEditor::JetScabAudioProcessorEditor(JetScabAudioProcessor& 
     setDescription("JetScab monochrome 8-bit custom editor with bound flanger controls");
     setWantsKeyboardFocus(true);
 
+    parameterDisplay.setComponentID("jetscab-parameter-display");
+    parameterDisplay.setName("JetScab parameter display");
+    parameterDisplay.setTitle("JetScab parameter display");
+    parameterDisplay.setDescription("Quantized display of base delay, depth, scab jitter, and polarity parameter state.");
+    addAndMakeVisible(parameterDisplay);
+
     for (auto& control : controls)
         configureControl(control);
     configurePolarityControl();
 
+    timerCallback();
+    startTimerHz(30);
     setSize(defaultWidth, defaultHeight);
 }
 
 JetScabAudioProcessorEditor::~JetScabAudioProcessorEditor()
 {
+    stopTimer();
     setLookAndFeel(nullptr);
 }
 
@@ -91,6 +100,7 @@ void JetScabAudioProcessorEditor::paint(juce::Graphics& g)
 
 void JetScabAudioProcessorEditor::resized()
 {
+    parameterDisplay.setBounds(design::parameterDisplayArea(getLocalBounds()));
     for (std::size_t i = 0; i < controls.size(); ++i)
     {
         auto& control = controls[i];
@@ -98,4 +108,27 @@ void JetScabAudioProcessorEditor::resized()
     }
 
     design::layoutLabelledControl(polarityName, polarityButton, design::controlCell(getLocalBounds(), 10));
+}
+
+void JetScabAudioProcessorEditor::timerCallback()
+{
+    parameterDisplay.setValues({
+        normalizeSlider(0),
+        normalizeSlider(1),
+        normalizeSlider(6),
+        polarityButton.getToggleState() ? 1.0f : 0.0f
+    });
+}
+
+float JetScabAudioProcessorEditor::normalizeControlValue(const char* parameterID, double value) const
+{
+    if (auto* parameter = ownerProcessor.parameters.getParameter(parameterID))
+        return juce::jlimit(0.0f, 1.0f, parameter->convertTo0to1(static_cast<float>(value)));
+    return 0.0f;
+}
+
+float JetScabAudioProcessorEditor::normalizeSlider(std::size_t index) const
+{
+    jassert(index < controls.size());
+    return normalizeControlValue(controls[index].parameterID, controls[index].slider.getValue());
 }

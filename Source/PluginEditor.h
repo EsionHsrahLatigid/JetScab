@@ -8,7 +8,8 @@
 
 class JetScabAudioProcessor;
 
-class JetScabAudioProcessorEditor final : public juce::AudioProcessorEditor
+class JetScabAudioProcessorEditor final : public juce::AudioProcessorEditor,
+                                          private juce::Timer
 {
 public:
     explicit JetScabAudioProcessorEditor(JetScabAudioProcessor&);
@@ -24,6 +25,8 @@ public:
     static constexpr int minimumHeight = ehl::juce_design::Metrics::minimumHeight;
 
 private:
+    void timerCallback() override;
+
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
@@ -48,11 +51,15 @@ private:
     JetScabAudioProcessor& ownerProcessor;
     ehl::juce_design::LookAndFeel lookAndFeel;
     std::array<Control, 10> controls;
+    ehl::juce_design::ParameterDisplay parameterDisplay { ehl::juce_design::DisplayKind::flanger };
     juce::Label polarityName;
     juce::ToggleButton polarityButton;
     std::unique_ptr<ButtonAttachment> polarityAttachment;
     juce::TooltipWindow tooltipWindow { this, 700 };
     juce::String tooltipText;
+
+    float normalizeControlValue(const char* parameterID, double value) const;
+    float normalizeSlider(std::size_t index) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JetScabAudioProcessorEditor)
 };
