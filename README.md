@@ -68,7 +68,8 @@ artifacts/plugin-release/windows-x64/ARTIFACTS.txt
 - `jetscab_plugin_tests`: metadata, parameter IDs/names, state round-trip,
   delayed dry latency declaration, finite processing, and bus layout contracts.
 - `jetscab_editor_tests`: custom monochrome editor, parameter controls,
-  accessible names, component IDs, tooltips, focus, and procedural paint.
+  accessible names, component IDs, tooltips, focus, minimal header-only paint,
+  strict palette use, and no decoration below y=80.
 - `jetscab_artifact_contract`: staged product directory layout.
 
 Digital limiting in this plug-in is only a finite-output guard. It is not an SPL,
