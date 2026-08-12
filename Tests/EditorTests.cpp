@@ -7,6 +7,11 @@
 #include <cmath>
 #include <string>
 
+struct EditorTestAccess
+{
+    static void refresh(JetScabAudioProcessorEditor& editor) { editor.timerCallback(); }
+};
+
 namespace
 {
 void checkPaintContract(juce::AudioProcessorEditor& editor, int width, int height)
@@ -85,10 +90,9 @@ void setSliderToNormalized(JetScabAudioProcessor& processor, juce::Slider& slide
     slider.setValue(parameter->convertFrom0to1(normalized), juce::sendNotificationSync);
 }
 
-void dispatchEditorTimer()
+void dispatchEditorTimer(JetScabAudioProcessorEditor& editor)
 {
-    juce::Thread::sleep(40);
-    juce::Timer::callPendingTimersSynchronously();
+    EditorTestAccess::refresh(editor);
 }
 
 void checkMaximumLayout(juce::AudioProcessorEditor& editor)
@@ -179,7 +183,7 @@ int main()
         test_support::check(polarity != nullptr, "polarity uses a toggle button");
         test_support::check(dynamic_cast<juce::Slider*>(polarity) == nullptr, "polarity is not slider-controlled");
 
-        dispatchEditorTimer();
+        dispatchEditorTimer(*custom);
         auto values = display->getValues();
         test_support::check(nearlyEqual(values[0], parameterNormalizedValue(processor, jetscab::parameters::baseDelay, 0.42f)), "display reads default base delay");
         test_support::check(nearlyEqual(values[1], parameterNormalizedValue(processor, jetscab::parameters::depth, 0.72f)), "display reads default depth");
@@ -190,7 +194,7 @@ int main()
         setSliderToNormalized(processor, depth, jetscab::parameters::depth, 0.5f);
         setSliderToNormalized(processor, scabJitter, jetscab::parameters::scabJitter, 1.0f);
         polarity->setToggleState(false, juce::sendNotificationSync);
-        dispatchEditorTimer();
+        dispatchEditorTimer(*custom);
         values = display->getValues();
         test_support::check(nearlyEqual(values[0], 0.0f) && nearlyEqual(values[1], 0.5f)
                                 && nearlyEqual(values[2], 1.0f) && nearlyEqual(values[3], 0.0f),
