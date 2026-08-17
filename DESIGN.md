@@ -1,6 +1,6 @@
 # Design
 
-JetScab keeps the strict DHN9 simple monochrome 8-bit contract through
+JetScab uses the simple monochrome 8-bit EHL interface contract through
 `juce-ehl-design-module`: flat four-level palette only (`#050505`, `#2A2A2A`,
 `#8A8A86`, `#F2F2F0`), 4 px base grid / 8 px major spacing, shared product
 header, one shared divider, a V2 `ParameterDisplay` field, and shared labelled

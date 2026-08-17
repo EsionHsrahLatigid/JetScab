@@ -1,7 +1,8 @@
 # Research Mapping
 
-JetScab implements the DHN9 flanger slot. Its core identity is short modulated
-delay, not allpass phasing or chorus-only widening.
+JetScab is a short modulated-delay flanger. Its core identity is delayed dry
+reference cancellation, dual fractional wet heads, and bounded feedback rather
+than allpass phasing or chorus-only widening.
 
 ## Sources
 
@@ -13,8 +14,8 @@ delay, not allpass phasing or chorus-only widening.
 - William M. Hartmann, AES Journal record on flanging/phasing perception:
   supports keeping JetScab delay-line based and distinct from PhaseCoffin's
   allpass phaser design.
-- JUCE 8.0.15 and Plitch/DHN9 foundation evidence: support APVTS state,
-  custom editor, deterministic tests, and staged VST3/Standalone/AU products.
+- JUCE 8.0.15 project evidence: supports APVTS state, custom editor,
+  deterministic tests, and staged VST3/Standalone/AU products.
 
 ## Implementation Interpretation
 

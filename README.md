@@ -1,6 +1,6 @@
 # JetScab
 
-JetScab is an EHL Digital Harsh Noise flanger for JUCE. It uses a short
+JetScab is a through-zero-style dual-head flanger built on a
 fractional delay line with two moving read heads, a delayed dry reference, and
 bounded polarity-aware feedback to create aggressive jet and metal-comb motion.
 
