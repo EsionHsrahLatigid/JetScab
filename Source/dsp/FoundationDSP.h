@@ -28,7 +28,7 @@ public:
     void reset() noexcept;
     void setTargets(const Targets& targets) noexcept;
     float processSample(float input, int channel) noexcept;
-    void processFrame(float* samples, int numChannels) noexcept;
+    void processFrame(float* samples, int numChannels, bool bypassed = false) noexcept;
 
     int preparedChannels() const noexcept { return channels_; }
     int dryReferenceSamples() const noexcept { return dryReferenceSamples_; }
@@ -61,9 +61,10 @@ private:
     void advanceFrame() noexcept;
     float readDelay(int channel, float delaySamples) const noexcept;
     void writeDelay(int channel, float value) noexcept;
-    float processForChannel(float input, int channel) noexcept;
+    float processForChannel(float input, int channel, bool bypassed) noexcept;
 
     std::array<std::vector<float>, 2> delayLines_;
+    std::array<std::vector<float>, 2> bypassDelayLines_;
     std::array<int, 2> writePositions_ { 0, 0 };
     std::array<float, 2> feedbackState_ { 0.0f, 0.0f };
     std::array<float, 2> lastWet_ { 0.0f, 0.0f };

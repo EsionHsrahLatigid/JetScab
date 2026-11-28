@@ -27,6 +27,8 @@ void FoundationDSP::prepare(double sampleRate, int maxBlockSize, int channels)
 
     for (auto& line : delayLines_)
         line.assign(static_cast<std::size_t>(delayLineSize_), 0.0f);
+    for (auto& line : bypassDelayLines_)
+        line.assign(static_cast<std::size_t>(delayLineSize_), 0.0f);
 
     reset();
 }
@@ -34,6 +36,10 @@ void FoundationDSP::prepare(double sampleRate, int maxBlockSize, int channels)
 void FoundationDSP::reset() noexcept
 {
     for (auto& line : delayLines_)
+        for (auto& sample : line)
+            sample = 0.0f;
+
+    for (auto& line : bypassDelayLines_)
         for (auto& sample : line)
             sample = 0.0f;
 
@@ -77,12 +83,12 @@ float FoundationDSP::processSample(float input, int channel) noexcept
 
     const auto index = channel <= 0 ? 0 : 1;
     smoothTargets();
-    const auto output = processForChannel(input, index);
+    const auto output = processForChannel(input, index, false);
     advanceFrame();
     return output;
 }
 
-void FoundationDSP::processFrame(float* samples, int numChannels) noexcept
+void FoundationDSP::processFrame(float* samples, int numChannels, bool bypassed) noexcept
 {
     if (samples == nullptr || channels_ == 0 || delayLineSize_ <= 1)
         return;
@@ -90,7 +96,7 @@ void FoundationDSP::processFrame(float* samples, int numChannels) noexcept
     const int count = numChannels < channels_ ? numChannels : channels_;
     smoothTargets();
     for (int channel = 0; channel < count; ++channel)
-        samples[channel] = processForChannel(samples[channel], channel);
+        samples[channel] = processForChannel(samples[channel], channel, bypassed);
     advanceFrame();
 }
 
@@ -117,8 +123,16 @@ void FoundationDSP::smoothTargets() noexcept
     current_.output += (target_.output - current_.output) * smoothing;
 }
 
-float FoundationDSP::processForChannel(float input, int channel) noexcept
+float FoundationDSP::processForChannel(float input, int channel, bool bypassed) noexcept
 {
+    // The modulation line also contains feedback, so bypass needs the original input.
+    auto& bypassLine = bypassDelayLines_[channel];
+    const auto writePosition = writePositions_[channel];
+    bypassLine[static_cast<std::size_t>(writePosition)] = sanitize(input);
+    auto bypassReadPosition = writePosition - dryReferenceSamples_;
+    if (bypassReadPosition < 0)
+        bypassReadPosition += delayLineSize_;
+
     input = clamp(sanitize(input), -maxInput, maxInput);
 
     const float baseSamples = (0.25f + current_.baseDelay * 4.75f) * static_cast<float>(sampleRate_) * 0.001f;
@@ -152,7 +166,8 @@ float FoundationDSP::processForChannel(float input, int channel) noexcept
     const float gain = 0.08f + current_.output * 1.42f;
     const float out = softLimit(mixed * gain + (lastWet_[channel] - limitedWet) * current_.scabJitter * 0.08f);
     lastWet_[channel] = limitedWet;
-    return clamp(sanitize(out), -maxOutput, maxOutput);
+    return bypassed ? bypassLine[static_cast<std::size_t>(bypassReadPosition)]
+                    : clamp(sanitize(out), -maxOutput, maxOutput);
 }
 
 float FoundationDSP::readDelay(int channel, float delaySamples) const noexcept

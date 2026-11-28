@@ -161,5 +161,36 @@ int main()
         test_support::check(squaredError < 1.0e-10, "processBlock renders in DSP frame order");
         test_support::check(std::abs(frameProcessor.dsp.lastDelaySamples(0) - static_cast<float>(frameProcessor.dsp.dryReferenceSamples())) > 12.0f,
                             "left modulation progresses during processBlock");
+
+        processor.prepareToPlay(48000.0, 8192);
+        const auto bypassLatency = processor.getLatencySamples();
+        juce::AudioBuffer<float> activeImpulse(2, 1);
+        activeImpulse.setSample(0, 0, 0.5f);
+        activeImpulse.setSample(1, 0, -0.25f);
+        processor.processBlock(activeImpulse, midi);
+
+        juce::AudioBuffer<float> bypassImpulse(2, bypassLatency + 2);
+        bypassImpulse.clear();
+        bypassImpulse.setSample(0, 0, 5.0f);
+        bypassImpulse.setSample(1, 0, -5.0f);
+        processor.processBlockBypassed(bypassImpulse, midi);
+        test_support::check(bypassImpulse.getSample(0, bypassLatency - 1) == 0.5f
+            && std::abs(bypassImpulse.getSample(1, bypassLatency - 1) + 0.25f) < 1.0e-6f,
+            "host bypass keeps input already in the delay when the host toggles bypass");
+        test_support::check(bypassImpulse.getSample(0, bypassLatency) == 5.0f
+            && std::abs(bypassImpulse.getSample(1, bypassLatency) + 5.0f) < 1.0e-6f
+            && bypassImpulse.getSample(0, bypassLatency + 1) == 0.0f
+            && bypassImpulse.getSample(1, bypassLatency + 1) == 0.0f
+            && bypassImpulse.getMagnitude(0, 0, bypassLatency - 1) == 0.0f
+            && bypassImpulse.getMagnitude(1, 0, bypassLatency - 1) == 0.0f,
+            "host bypass emits the unprocessed stereo signal at the reported latency");
+
+        activeImpulse.setSample(0, 0, 0.5f);
+        processor.processBlock(activeImpulse, midi);
+        processor.reset();
+        bypassImpulse.clear();
+        processor.processBlockBypassed(bypassImpulse, midi);
+        test_support::check(bypassImpulse.getMagnitude(0, 0, bypassImpulse.getNumSamples()) == 0.0f,
+                            "host reset clears the latency buffer before bypass");
     });
 }

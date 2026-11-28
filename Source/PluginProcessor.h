@@ -12,8 +12,10 @@ public:
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    void reset() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
+    void processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -39,5 +41,6 @@ public:
     jetscab::dsp::FoundationDSP dsp;
 
 private:
+    void processAudio(juce::AudioBuffer<float>&, juce::MidiBuffer&, bool bypassed);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JetScabAudioProcessor)
 };

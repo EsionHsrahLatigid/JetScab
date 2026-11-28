@@ -35,6 +35,11 @@ void JetScabAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
     setLatencySamples(dsp.dryReferenceSamples());
 }
 
+void JetScabAudioProcessor::reset()
+{
+    dsp.reset();
+}
+
 bool JetScabAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     const auto mainIn = layouts.getMainInputChannelSet();
@@ -45,6 +50,16 @@ bool JetScabAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 }
 
 void JetScabAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    processAudio(buffer, midiMessages, false);
+}
+
+void JetScabAudioProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    processAudio(buffer, midiMessages, true);
+}
+
+void JetScabAudioProcessor::processAudio(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages, bool bypassed)
 {
     juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
@@ -74,7 +89,7 @@ void JetScabAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         for (int channel = 0; channel < totalOut && channel < 2; ++channel)
             frame[channel] = buffer.getSample(channel, sample);
 
-        dsp.processFrame(frame, totalOut);
+        dsp.processFrame(frame, totalOut, bypassed);
 
         for (int channel = 0; channel < totalOut && channel < 2; ++channel)
             buffer.setSample(channel, sample, frame[channel]);
